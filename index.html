@@ -1,0 +1,486 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Today's Timetable</title>
+    <script src="config.js"></script>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Oxygen, Ubuntu, Cantarell, sans-serif;
+            background: var(--bg-image, url('../background.jpg')) center center / cover no-repeat fixed;
+            min-height: 100vh;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            padding: 40px 20px;
+        }
+
+        body::before {
+            content: '';
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: rgba(0, 0, 0, 0.3);
+            z-index: -1;
+        }
+
+        .container {
+            max-width: 630px;
+            width: 100%;
+        }
+
+        .card {
+            background: rgba(255, 255, 255, 0.92);
+            backdrop-filter: blur(20px);
+            border-radius: 17px;
+            padding: 35px 28px 28px;
+            box-shadow: 0 20px 60px rgba(0, 0, 0, 0.3);
+            min-height: 350px;
+            display: flex;
+            flex-direction: column;
+        }
+
+        h1 {
+            text-align: center;
+            font-size: 34px;
+            font-weight: 700;
+            color: #1a202c;
+            margin-bottom: 28px;
+            letter-spacing: -1px;
+        }
+
+        .date-display {
+            text-align: center;
+            font-size: 13px;
+            color: #4a5568;
+            margin-bottom: 21px;
+            font-weight: 500;
+        }
+
+        .classes-list {
+            flex: 1;
+            margin-bottom: 21px;
+        }
+
+        .no-classes {
+            text-align: center;
+            padding: 42px 14px;
+            color: #718096;
+            font-size: 13px;
+        }
+
+        .class-item {
+            background: white;
+            border-radius: 8px;
+            padding: 14px 17px;
+            margin-bottom: 8px;
+            box-shadow: 0 2px 8px rgba(0, 0, 0, 0.06);
+            transition: all 0.2s;
+            border-left: 3px solid #667eea;
+        }
+
+        .class-item:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 4px 12px rgba(0, 0, 0, 0.1);
+        }
+
+        .class-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 6px;
+        }
+
+        .class-name {
+            font-size: 15px;
+            font-weight: 700;
+            color: #1a202c;
+        }
+
+        .class-time {
+            font-size: 11px;
+            font-weight: 600;
+            color: #667eea;
+        }
+
+        .class-info {
+            display: flex;
+            gap: 17px;
+            font-size: 10px;
+            color: #4a5568;
+        }
+
+        .class-info span {
+            display: flex;
+            align-items: center;
+            gap: 4px;
+        }
+
+        .info-label {
+            font-weight: 600;
+        }
+
+        .date-controls {
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            gap: 11px;
+            padding-top: 14px;
+            border-top: 1px solid rgba(0, 0, 0, 0.1);
+        }
+
+        .date-controls input {
+            padding: 8px 14px;
+            border: 2px solid #e2e8f0;
+            border-radius: 8px;
+            font-size: 11px;
+            background: white;
+            transition: all 0.2s;
+            font-weight: 500;
+        }
+
+        .date-controls input:focus {
+            outline: none;
+            border-color: #667eea;
+            box-shadow: 0 0 0 3px rgba(102, 126, 234, 0.1);
+        }
+
+        .date-controls button {
+            padding: 8px 20px;
+            background: #667eea;
+            color: white;
+            border: none;
+            border-radius: 8px;
+            font-size: 11px;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.2s;
+        }
+
+        .date-controls button:hover {
+            background: #5568d3;
+            transform: translateY(-1px);
+            box-shadow: 0 4px 12px rgba(102, 126, 234, 0.3);
+        }
+
+        .error-message {
+            background: #fff5f5;
+            border: 1px solid #fc8181;
+            border-radius: 8px;
+            padding: 11px;
+            color: #c53030;
+            margin-bottom: 14px;
+            text-align: center;
+            font-size: 11px;
+        }
+
+        .success-message {
+            background: #f0fff4;
+            border: 1px solid #68d391;
+            border-radius: 8px;
+            padding: 11px;
+            color: #2f855a;
+            margin-bottom: 14px;
+            text-align: center;
+            font-size: 11px;
+            transition: opacity 0.5s ease-out;
+        }
+
+        .success-message.fade-out {
+            opacity: 0;
+        }
+
+        .loading {
+            text-align: center;
+            padding: 42px 14px;
+            color: #667eea;
+            font-size: 13px;
+        }
+
+        @media (max-width: 600px) {
+            h1 {
+                font-size: 26px;
+            }
+
+            .card {
+                padding: 28px 17px 17px;
+            }
+
+            .class-header {
+                flex-direction: column;
+                align-items: flex-start;
+                gap: 6px;
+            }
+
+            .class-info {
+                flex-direction: column;
+                gap: 6px;
+            }
+
+            .date-controls {
+                flex-direction: column;
+                gap: 8px;
+            }
+
+            .date-controls input,
+            .date-controls button {
+                width: 100%;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="card">
+            <h1>Today's Timetable</h1>
+            
+            <div id="errorMessage"></div>
+            <div id="successMessage"></div>
+            <div class="date-display" id="dateDisplay"></div>
+            <div class="classes-list" id="classList">
+                <div class="loading">Loading calendar data...</div>
+            </div>
+            <div class="date-controls" id="dateControls">
+                <input type="date" id="dateInput" value="">
+                <button onclick="loadToday()">Today</button>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // Apply background image from config
+        if (typeof CONFIG !== 'undefined' && CONFIG.BACKGROUND_IMAGE) {
+            document.documentElement.style.setProperty('--bg-image', `url('${CONFIG.BACKGROUND_IMAGE}')`);
+        }
+        
+        // Get ICS URL from config or use default
+        const ICS_URL = (typeof CONFIG !== 'undefined' && CONFIG.ICS_URL) ? CONFIG.ICS_URL : 'YOUR_ICS_URL_HERE';
+        
+        // Get timezone from config or use default
+        const TIMEZONE = (typeof CONFIG !== 'undefined' && CONFIG.TIMEZONE) ? CONFIG.TIMEZONE : 'Australia/Brisbane';
+        
+        let classData = [];
+
+        function parseICS(icsContent) {
+            const events = [];
+            const lines = icsContent.split(/\r?\n/);
+            let currentEvent = null;
+
+            for (let i = 0; i < lines.length; i++) {
+                let line = lines[i].trim();
+
+                // Handle line continuation
+                while (i + 1 < lines.length && (lines[i + 1].startsWith(' ') || lines[i + 1].startsWith('\t'))) {
+                    i++;
+                    line += lines[i].trim();
+                }
+
+                if (line === 'BEGIN:VEVENT') {
+                    currentEvent = {};
+                } else if (line === 'END:VEVENT' && currentEvent) {
+                    events.push(currentEvent);
+                    currentEvent = null;
+                } else if (currentEvent) {
+                    const colonIndex = line.indexOf(':');
+                    if (colonIndex > 0) {
+                        const key = line.substring(0, colonIndex);
+                        const value = line.substring(colonIndex + 1);
+
+                        if (key.startsWith('DTSTART')) {
+                            currentEvent.start = parseICSDate(value);
+                        } else if (key.startsWith('DTEND')) {
+                            currentEvent.end = parseICSDate(value);
+                        } else if (key === 'SUMMARY') {
+                            currentEvent.summary = value;
+                        } else if (key === 'DESCRIPTION') {
+                            currentEvent.description = value.replace(/\\n/g, ' ').replace(/\\,/g, ',');
+                        } else if (key === 'LOCATION') {
+                            currentEvent.location = value;
+                        }
+                    }
+                }
+            }
+
+            return events;
+        }
+
+        function parseICSDate(dateString) {
+            // Handle both YYYYMMDDTHHMMSS and YYYYMMDDTHHMMSSZ formats
+            const match = dateString.match(/(\d{4})(\d{2})(\d{2})T(\d{2})(\d{2})(\d{2})/);
+            if (match) {
+                const [, year, month, day, hour, minute, second] = match;
+                // Create UTC date from ICS format
+                const utcDate = new Date(Date.UTC(year, month - 1, day, hour, minute, second));
+                
+                // Convert to configured timezone
+                const localDate = new Date(utcDate.toLocaleString('en-US', { timeZone: TIMEZONE }));
+                
+                // Format as ISO string for consistency
+                const yyyy = localDate.getFullYear();
+                const mm = String(localDate.getMonth() + 1).padStart(2, '0');
+                const dd = String(localDate.getDate()).padStart(2, '0');
+                const hh = String(localDate.getHours()).padStart(2, '0');
+                const min = String(localDate.getMinutes()).padStart(2, '0');
+                const ss = String(localDate.getSeconds()).padStart(2, '0');
+                
+                return `${yyyy}-${mm}-${dd}T${hh}:${min}:${ss}`;
+            }
+            return dateString;
+        }
+
+        async function loadICSData() {
+            const errorMessage = document.getElementById('errorMessage');
+            const successMessage = document.getElementById('successMessage');
+            const classList = document.getElementById('classList');
+
+            errorMessage.innerHTML = '';
+            successMessage.innerHTML = '';
+
+            try {
+                classList.innerHTML = '<div class="loading">Loading calendar data...</div>';
+
+                const response = await fetch(ICS_URL);
+                if (!response.ok) {
+                    throw new Error(`Failed to fetch ICS file: ${response.statusText}`);
+                }
+
+                const icsContent = await response.text();
+                classData = parseICS(icsContent);
+
+                if (classData.length === 0) {
+                    throw new Error('No events found in the calendar');
+                }
+
+                successMessage.innerHTML = `<div class="success-message">Successfully loaded ${classData.length} events</div>`;
+                
+                // Fade out and remove success message after 5 seconds
+                setTimeout(() => {
+                    const msg = successMessage.querySelector('.success-message');
+                    if (msg) {
+                        msg.classList.add('fade-out');
+                        setTimeout(() => {
+                            successMessage.innerHTML = '';
+                        }, 500);
+                    }
+                }, 5000);
+                
+                loadToday();
+            } catch (error) {
+                console.error('Error loading ICS data:', error);
+                errorMessage.innerHTML = `<div class="error-message">Error: ${error.message}</div>`;
+                classList.innerHTML = '<div class="no-classes">Failed to load calendar data</div>';
+            }
+        }
+
+        function formatTime(timeString) {
+            const date = new Date(timeString);
+            return date.toLocaleTimeString('en-AU', { hour: '2-digit', minute: '2-digit', hour12: true });
+        }
+
+        function formatDate(dateString) {
+            const date = new Date(dateString);
+            return date.toLocaleDateString('en-AU', { 
+                weekday: 'long', 
+                year: 'numeric', 
+                month: 'long', 
+                day: 'numeric' 
+            });
+        }
+
+        function getClassesForDate(dateStr) {
+            const targetDateStr = dateStr.includes('T') ? dateStr.split('T')[0] : dateStr;
+            
+            const filtered = classData.filter(cls => {
+                if (!cls.start) return false;
+                const classDateStr = cls.start.split('T')[0];
+                return classDateStr === targetDateStr;
+            });
+            
+            filtered.sort((a, b) => {
+                if (!a.start || !b.start) return 0;
+                return a.start.localeCompare(b.start);
+            });
+            
+            return filtered;
+        }
+
+        function displayClasses(dateStr) {
+            const classes = getClassesForDate(dateStr);
+            const classList = document.getElementById('classList');
+            const dateDisplay = document.getElementById('dateDisplay');
+            
+            dateDisplay.textContent = formatDate(dateStr);
+            
+            if (classes.length === 0) {
+                classList.innerHTML = '<div class="no-classes">No classes scheduled for this date</div>';
+                return;
+            }
+            
+            classList.innerHTML = classes.map(cls => `
+                <div class="class-item">
+                    <div class="class-header">
+                        <div class="class-name">${cls.summary || 'Untitled Event'}</div>
+                        <div class="class-time">${formatTime(cls.start)} - ${formatTime(cls.end)}</div>
+                    </div>
+                    <div class="class-info">
+                        ${cls.description ? `<span><span class="info-label">Teacher:</span> ${cls.description}</span>` : ''}
+                        ${cls.location ? `<span><span class="info-label">Room:</span> ${cls.location}</span>` : ''}
+                    </div>
+                </div>
+            `).join('');
+        }
+
+        function loadToday() {
+            const today = new Date();
+            const year = today.getFullYear();
+            const month = String(today.getMonth() + 1).padStart(2, '0');
+            const day = String(today.getDate()).padStart(2, '0');
+            const dateString = `${year}-${month}-${day}`;
+            
+            const dateInput = document.getElementById('dateInput');
+            dateInput.value = dateString;
+            console.log('loadToday set date to:', dateString);
+            displayClasses(dateString);
+        }
+
+        function initializeDateInput() {
+            const today = new Date();
+            const year = today.getFullYear();
+            const month = String(today.getMonth() + 1).padStart(2, '0');
+            const day = String(today.getDate()).padStart(2, '0');
+            const dateString = `${year}-${month}-${day}`;
+            
+            const dateInput = document.getElementById('dateInput');
+            if (dateInput) {
+                dateInput.value = dateString;
+                console.log('initializeDateInput set date to:', dateString);
+            }
+        }
+
+        // Wait for DOM to be ready, then initialize
+        if (document.readyState === 'loading') {
+            document.addEventListener('DOMContentLoaded', initializeDateInput);
+        } else {
+            initializeDateInput();
+        }
+
+        document.getElementById('dateInput').addEventListener('change', (e) => {
+            displayClasses(e.target.value);
+        });
+
+        // Load ICS data on page load
+        (async () => {
+            await loadICSData();
+        })();
+    </script>
+</body>
+</html>

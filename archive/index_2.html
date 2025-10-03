@@ -1,0 +1,334 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Today's Timetable</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Oxygen, Ubuntu, Cantarell, sans-serif;
+            background: url('background.jpg') center center / cover no-repeat fixed;
+            min-height: 100vh;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            padding: 40px 20px;
+        }
+
+        body::before {
+            content: '';
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: rgba(0, 0, 0, 0.3);
+            z-index: -1;
+        }
+
+        .container {
+            max-width: 630px;
+            width: 100%;
+        }
+
+        .card {
+            background: rgba(255, 255, 255, 0.92);
+            backdrop-filter: blur(20px);
+            border-radius: 17px;
+            padding: 35px 28px 28px;
+            box-shadow: 0 20px 60px rgba(0, 0, 0, 0.3);
+            min-height: 350px;
+            display: flex;
+            flex-direction: column;
+        }
+
+        h1 {
+            text-align: center;
+            font-size: 34px;
+            font-weight: 700;
+            color: #1a202c;
+            margin-bottom: 28px;
+            letter-spacing: -1px;
+        }
+
+        .date-display {
+            text-align: center;
+            font-size: 13px;
+            color: #4a5568;
+            margin-bottom: 21px;
+            font-weight: 500;
+        }
+
+        .classes-list {
+            flex: 1;
+            margin-bottom: 21px;
+        }
+
+        .no-classes {
+            text-align: center;
+            padding: 42px 14px;
+            color: #718096;
+            font-size: 13px;
+        }
+
+        .class-item {
+            background: white;
+            border-radius: 8px;
+            padding: 14px 17px;
+            margin-bottom: 8px;
+            box-shadow: 0 2px 8px rgba(0, 0, 0, 0.06);
+            transition: all 0.2s;
+            border-left: 3px solid #667eea;
+        }
+
+        .class-item:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 4px 12px rgba(0, 0, 0, 0.1);
+        }
+
+        .class-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 6px;
+        }
+
+        .class-name {
+            font-size: 15px;
+            font-weight: 700;
+            color: #1a202c;
+        }
+
+        .class-time {
+            font-size: 11px;
+            font-weight: 600;
+            color: #667eea;
+        }
+
+        .class-info {
+            display: flex;
+            gap: 17px;
+            font-size: 10px;
+            color: #4a5568;
+        }
+
+        .class-info span {
+            display: flex;
+            align-items: center;
+            gap: 4px;
+        }
+
+        .info-label {
+            font-weight: 600;
+        }
+
+        .date-controls {
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            gap: 11px;
+            padding-top: 14px;
+            border-top: 1px solid rgba(0, 0, 0, 0.1);
+        }
+
+        .date-controls input {
+            padding: 8px 14px;
+            border: 2px solid #e2e8f0;
+            border-radius: 8px;
+            font-size: 11px;
+            background: white;
+            transition: all 0.2s;
+            font-weight: 500;
+        }
+
+        .date-controls input:focus {
+            outline: none;
+            border-color: #667eea;
+            box-shadow: 0 0 0 3px rgba(102, 126, 234, 0.1);
+        }
+
+        .date-controls button {
+            padding: 8px 20px;
+            background: #667eea;
+            color: white;
+            border: none;
+            border-radius: 8px;
+            font-size: 11px;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.2s;
+        }
+
+        .date-controls button:hover {
+            background: #5568d3;
+            transform: translateY(-1px);
+            box-shadow: 0 4px 12px rgba(102, 126, 234, 0.3);
+        }
+
+        .error-message {
+            background: #fff5f5;
+            border: 1px solid #fc8181;
+            border-radius: 8px;
+            padding: 11px;
+            color: #c53030;
+            margin-bottom: 14px;
+            text-align: center;
+            font-size: 11px;
+        }
+
+        @media (max-width: 600px) {
+            h1 {
+                font-size: 36px;
+            }
+
+            .card {
+                padding: 40px 24px 24px;
+            }
+
+            .class-header {
+                flex-direction: column;
+                align-items: flex-start;
+                gap: 8px;
+            }
+
+            .class-info {
+                flex-direction: column;
+                gap: 8px;
+            }
+
+            .date-controls {
+                flex-direction: column;
+                gap: 12px;
+            }
+
+            .date-controls input,
+            .date-controls button {
+                width: 100%;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="card">
+            <h1>Today's Timetable</h1>
+            <div id="errorMessage"></div>
+            <div class="date-display" id="dateDisplay"></div>
+            <div class="classes-list" id="classList"></div>
+            <div class="date-controls">
+                <input type="date" id="dateInput">
+                <button onclick="loadToday()">Today</button>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        let classData = [];
+
+        async function loadClassData() {
+            try {
+                if (window.fs && window.fs.readFile) {
+                    const fileContent = await window.fs.readFile('classes_mr.json', { encoding: 'utf8' });
+                    classData = JSON.parse(fileContent);
+                    return classData;
+                }
+                
+                const response = await fetch('classes_mr.json');
+                if (!response.ok) {
+                    throw new Error('Failed to load classes_mr.json');
+                }
+                classData = await response.json();
+                return classData;
+            } catch (error) {
+                console.error('Error loading class data:', error);
+                document.getElementById('errorMessage').innerHTML = 
+                    '<div class="error-message">Error loading class schedule. Please run this on a local web server.</div>';
+                return [];
+            }
+        }
+
+        function formatTime(timeString) {
+            const date = new Date(timeString);
+            return date.toLocaleTimeString('en-AU', { hour: '2-digit', minute: '2-digit', hour12: true });
+        }
+
+        function formatDate(dateString) {
+            const date = new Date(dateString);
+            return date.toLocaleDateString('en-AU', { 
+                weekday: 'long', 
+                year: 'numeric', 
+                month: 'long', 
+                day: 'numeric' 
+            });
+        }
+
+        function getClassesForDate(dateStr) {
+            const targetDateStr = dateStr.includes('T') ? dateStr.split('T')[0] : dateStr;
+            
+            const filtered = classData.filter(cls => {
+                if (!cls.start) return false;
+                const classDateStr = cls.start.split('T')[0];
+                return classDateStr === targetDateStr;
+            });
+            
+            filtered.sort((a, b) => {
+                if (!a.start || !b.start) return 0;
+                return a.start.localeCompare(b.start);
+            });
+            
+            return filtered;
+        }
+
+        function displayClasses(dateStr) {
+            const classes = getClassesForDate(dateStr);
+            const classList = document.getElementById('classList');
+            const dateDisplay = document.getElementById('dateDisplay');
+            
+            dateDisplay.textContent = formatDate(dateStr);
+            
+            if (classes.length === 0) {
+                classList.innerHTML = '<div class="no-classes">No classes scheduled for this date</div>';
+                return;
+            }
+            
+            classList.innerHTML = classes.map(cls => `
+                <div class="class-item">
+                    <div class="class-header">
+                        <div class="class-name">${cls.summary}</div>
+                        <div class="class-time">${formatTime(cls.start)} - ${formatTime(cls.end)}</div>
+                    </div>
+                    <div class="class-info">
+                        <span><span class="info-label">Teacher:</span> ${cls.description}</span>
+                        <span><span class="info-label">Room:</span> ${cls.location}</span>
+                    </div>
+                </div>
+            `).join('');
+        }
+
+        function loadToday() {
+            const today = new Date().toLocaleString('en-AU', { timeZone: 'Australia/Brisbane' });
+            const brisDate = new Date(today);
+            const dateString = brisDate.getFullYear() + '-' + 
+                              String(brisDate.getMonth() + 1).padStart(2, '0') + '-' + 
+                              String(brisDate.getDate()).padStart(2, '0');
+            document.getElementById('dateInput').value = dateString;
+            displayClasses(dateString);
+        }
+
+        document.getElementById('dateInput').addEventListener('change', (e) => {
+            displayClasses(e.target.value);
+        });
+
+        (async () => {
+            await loadClassData();
+            loadToday();
+        })();
+    </script>
+</body>
+</html>

@@ -1,0 +1,314 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Class Schedule</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Oxygen, Ubuntu, Cantarell, sans-serif;
+            background: url('background.jpg') center center / cover no-repeat fixed;
+            min-height: 100vh;
+            padding: 20px;
+        }
+
+        body::before {
+            content: '';
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: rgba(0, 0, 0, 0.4);
+            z-index: -1;
+        }
+
+        .container {
+            max-width: 1200px;
+            margin: 0 auto;
+        }
+
+        .header {
+            background: rgba(255, 255, 255, 0.95);
+            backdrop-filter: blur(10px);
+            border-radius: 16px;
+            padding: 30px;
+            margin-bottom: 24px;
+            box-shadow: 0 8px 32px rgba(0, 0, 0, 0.1);
+        }
+
+        h1 {
+            color: #1a202c;
+            margin-bottom: 20px;
+            font-size: 28px;
+            font-weight: 700;
+        }
+
+        .date-selector {
+            display: flex;
+            gap: 12px;
+            align-items: center;
+            flex-wrap: wrap;
+        }
+
+        .date-selector label {
+            font-weight: 600;
+            color: #2d3748;
+            font-size: 15px;
+        }
+
+        .date-selector input {
+            padding: 10px 16px;
+            border: 2px solid #e2e8f0;
+            border-radius: 8px;
+            font-size: 15px;
+            background: white;
+            transition: all 0.2s;
+        }
+
+        .date-selector input:focus {
+            outline: none;
+            border-color: #4299e1;
+            box-shadow: 0 0 0 3px rgba(66, 153, 225, 0.1);
+        }
+
+        .date-selector button {
+            padding: 10px 24px;
+            background: #4299e1;
+            color: white;
+            border: none;
+            border-radius: 8px;
+            font-size: 15px;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.2s;
+        }
+
+        .date-selector button:hover {
+            background: #3182ce;
+            transform: translateY(-1px);
+        }
+
+        .classes-container {
+            background: rgba(255, 255, 255, 0.95);
+            backdrop-filter: blur(10px);
+            border-radius: 16px;
+            padding: 30px;
+            box-shadow: 0 8px 32px rgba(0, 0, 0, 0.1);
+        }
+
+        .date-display {
+            font-size: 20px;
+            color: #1a202c;
+            margin-bottom: 24px;
+            font-weight: 600;
+        }
+
+        .no-classes {
+            text-align: center;
+            padding: 60px 20px;
+            color: #718096;
+            font-size: 16px;
+        }
+
+        .class-card {
+            background: white;
+            border-left: 4px solid #4299e1;
+            border-radius: 8px;
+            padding: 20px;
+            margin-bottom: 16px;
+            box-shadow: 0 2px 8px rgba(0, 0, 0, 0.08);
+            transition: all 0.2s;
+        }
+
+        .class-card:hover {
+            transform: translateX(4px);
+            box-shadow: 0 4px 12px rgba(0, 0, 0, 0.12);
+        }
+
+        .class-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: start;
+            margin-bottom: 12px;
+            gap: 16px;
+        }
+
+        .class-name {
+            font-size: 20px;
+            font-weight: 700;
+            color: #1a202c;
+        }
+
+        .class-time {
+            font-size: 16px;
+            font-weight: 600;
+            color: #4299e1;
+            white-space: nowrap;
+        }
+
+        .class-details {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+            gap: 12px;
+            margin-top: 12px;
+        }
+
+        .detail-item {
+            display: flex;
+            align-items: center;
+            gap: 6px;
+            font-size: 14px;
+            color: #4a5568;
+        }
+
+        .detail-label {
+            font-weight: 600;
+        }
+
+        .detail-value {
+            color: #2d3748;
+        }
+
+        .error-message {
+            background: #fff5f5;
+            border: 1px solid #fc8181;
+            border-radius: 8px;
+            padding: 16px;
+            color: #c53030;
+            margin-bottom: 16px;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="header">
+            <h1>Class Schedule</h1>
+            <div class="date-selector">
+                <label for="dateInput">Select Date:</label>
+                <input type="date" id="dateInput">
+                <button onclick="loadToday()">Today</button>
+            </div>
+        </div>
+
+        <div class="classes-container">
+            <div id="errorMessage"></div>
+            <div class="date-display" id="dateDisplay"></div>
+            <div id="classList"></div>
+        </div>
+    </div>
+
+    <script>
+        let classData = [];
+
+        async function loadClassData() {
+            try {
+                // Try window.fs.readFile first (for Claude artifacts)
+                if (window.fs && window.fs.readFile) {
+                    const fileContent = await window.fs.readFile('classes_mr.json', { encoding: 'utf8' });
+                    classData = JSON.parse(fileContent);
+                    return classData;
+                }
+                
+                // Fallback to fetch for normal web servers
+                const response = await fetch('classes_mr.json');
+                if (!response.ok) {
+                    throw new Error('Failed to load classes_mr.json');
+                }
+                classData = await response.json();
+                return classData;
+            } catch (error) {
+                console.error('Error loading class data:', error);
+                document.getElementById('errorMessage').innerHTML = 
+                    '<div class="error-message">Error loading class schedule. Please run this on a local web server (e.g., python -m http.server) or use Live Server in VS Code.</div>';
+                return [];
+            }
+        }
+
+        function formatTime(timeString) {
+            const date = new Date(timeString);
+            return date.toLocaleTimeString('en-AU', { hour: '2-digit', minute: '2-digit', hour12: true });
+        }
+
+        function formatDate(dateString) {
+            const date = new Date(dateString);
+            return date.toLocaleDateString('en-AU', { 
+                weekday: 'long', 
+                year: 'numeric', 
+                month: 'long', 
+                day: 'numeric' 
+            });
+        }
+
+        function getClassesForDate(dateStr) {
+            const targetDate = new Date(dateStr);
+            const targetDateStr = targetDate.toISOString().split('T')[0];
+            
+            return classData.filter(cls => {
+                const classDate = new Date(cls.start);
+                const classDateStr = classDate.toISOString().split('T')[0];
+                return classDateStr === targetDateStr;
+            }).sort((a, b) => new Date(a.start) - new Date(b.start));
+        }
+
+        function displayClasses(dateStr) {
+            const classes = getClassesForDate(dateStr);
+            const classList = document.getElementById('classList');
+            const dateDisplay = document.getElementById('dateDisplay');
+            
+            dateDisplay.textContent = formatDate(dateStr);
+            
+            if (classes.length === 0) {
+                classList.innerHTML = '<div class="no-classes">No classes scheduled for this date</div>';
+                return;
+            }
+            
+            classList.innerHTML = classes.map(cls => `
+                <div class="class-card">
+                    <div class="class-header">
+                        <div class="class-name">${cls.summary}</div>
+                        <div class="class-time">${formatTime(cls.start)} - ${formatTime(cls.end)}</div>
+                    </div>
+                    <div class="class-details">
+                        <div class="detail-item">
+                            <span class="detail-label">Teacher:</span>
+                            <span class="detail-value">${cls.description}</span>
+                        </div>
+                        <div class="detail-item">
+                            <span class="detail-label">Room:</span>
+                            <span class="detail-value">${cls.location}</span>
+                        </div>
+                    </div>
+                </div>
+            `).join('');
+        }
+
+        function loadToday() {
+            // Get today's date in Brisbane timezone
+            const today = new Date().toLocaleString('en-AU', { timeZone: 'Australia/Brisbane' });
+            const brisDate = new Date(today);
+            const dateString = brisDate.getFullYear() + '-' + 
+                              String(brisDate.getMonth() + 1).padStart(2, '0') + '-' + 
+                              String(brisDate.getDate()).padStart(2, '0');
+            document.getElementById('dateInput').value = dateString;
+            displayClasses(dateString);
+        }
+
+        document.getElementById('dateInput').addEventListener('change', (e) => {
+            displayClasses(e.target.value);
+        });
+
+        // Initialize
+        (async () => {
+            await loadClassData();
+            loadToday();
+        })();
+    </script>
+</body>
+</html>
